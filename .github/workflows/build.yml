@@ -1,58 +1,49 @@
 
-name: Build Music Player APK
+name: Build SONORA APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Extract project ZIP
-        run: |
-          unzip UniversalMusicPlayer_CloudBuild.zip -d extracted
-          cd extracted/UniversalMusicPlayer
-          echo "PROJECT_DIR=$PWD" >> $GITHUB_ENV
-
-      - uses: actions/setup-java@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.9
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Fix Java and Kotlin compatibility
+      - name: Extract SONORA ZIP
         run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
+          unzip SONORA_UniversalMusicPlayer_2.2_AutoEQ_32Band_CloudBuild.zip -d extracted
 
-          p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
-          s = p.read_text()
-          s = s.replace(
-              "android {",
-              """android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = "17"
-              }"""
-          )
-          p.write_text(s)
-          PY
+      - name: Build Android APK
+        run: |
+          PROJECT_DIR=$(find extracted -type f -name gradlew -print -quit | sed 's|/gradlew$||')
 
-      - name: Build APK
-        run: cd "$PROJECT_DIR" && gradle assembleDebug
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: gradlew not found!"
+            exit 1
+          fi
 
-      - uses: actions/upload-artifact@v4
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload SONORA APK
+        uses: actions/upload-artifact@v4
         with:
-          name: MusicPlayer-APK
-          path: extracted/UniversalMusicPlayer/app/build/outputs/apk/debug/app-debug.apk
+          name: SONORA-APK
+          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
