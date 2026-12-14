@@ -21,29 +21,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Extract SONORA ZIP
         run: |
           unzip SONORA_UniversalMusicPlayer_2.2_AutoEQ_32Band_CloudBuild.zip -d extracted
 
-      - name: Build Android APK
+      - name: Build SONORA
         run: |
-          PROJECT_DIR=$(find extracted -type f -name gradlew -print -quit | sed 's|/gradlew$||')
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: gradlew not found!"
-            exit 1
-          fi
-
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          cd extracted/UniversalMusicPlayer
+          gradle assembleDebug
 
       - name: Upload SONORA APK
         uses: actions/upload-artifact@v4
         with:
           name: SONORA-APK
-          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+          path: extracted/UniversalMusicPlayer/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
