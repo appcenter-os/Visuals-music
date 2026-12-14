@@ -26,18 +26,30 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract SONORA ZIP
+      - name: Extract SONORA 2.3
         run: |
-          unzip SONORA_UniversalMusicPlayer_2.2_AutoEQ_32Band_CloudBuild.zip -d extracted
+          unzip SONORA_UniversalMusicPlayer_2.3_Fixed_UI_EQ_Spectrum_CloudBuild.zip -d extracted
 
-      - name: Build SONORA
+      - name: Locate Android Project
         run: |
-          cd extracted/UniversalMusicPlayer
+          find extracted -name settings.gradle -o -name settings.gradle.kts
+          find extracted -name build.gradle -o -name build.gradle.kts
+
+      - name: Build SONORA APK
+        run: |
+          PROJECT_DIR="extracted/UniversalMusicPlayer"
+
+          if [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ] && [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
+            echo "Android app Gradle file not found!"
+            exit 1
+          fi
+
+          cd "$PROJECT_DIR"
           gradle assembleDebug
 
       - name: Upload SONORA APK
         uses: actions/upload-artifact@v4
         with:
-          name: SONORA-APK
+          name: SONORA-2.3-APK
           path: extracted/UniversalMusicPlayer/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
